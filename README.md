@@ -15,7 +15,7 @@ import TermSpool
 func runSession() async throws {
     let terminal = try TerminalPTY(
         executable: "/bin/sh",
-        arguments: ["-c", "read -r name; printf 'Hello, %s!\\n' \"$name\""],
+        arguments: ["-c", #"read -r name; printf 'Hello, %s!\n' "$name""#],
         workingDirectory: "/tmp",
         environment: ["TERM": "xterm-256color"]
     )
