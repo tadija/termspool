@@ -42,6 +42,9 @@ int termspool_spawn_pty(const char *file, char *const argv[], char *const env[],
     if (posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, slave_name, O_RDWR, 0) ||
         posix_spawn_file_actions_adddup2(&actions, STDIN_FILENO, STDOUT_FILENO) ||
         posix_spawn_file_actions_adddup2(&actions, STDIN_FILENO, STDERR_FILENO) ||
+#ifndef __APPLE__
+        posix_spawn_file_actions_addclosefrom_np(&actions, STDERR_FILENO + 1) ||
+#endif
         (directory && posix_spawn_file_actions_addchdir_np(&actions, directory)) ||
         posix_spawnattr_init(&attr)) goto destroy_actions;
 
@@ -51,9 +54,13 @@ int termspool_spawn_pty(const char *file, char *const argv[], char *const env[],
     int signals[] = {SIGINT, SIGQUIT, SIGTERM, SIGHUP, SIGPIPE, SIGCHLD, SIGWINCH};
     for (size_t i = 0; i < sizeof(signals) / sizeof(signals[0]); i++)
         sigaddset(&defaults, signals[i]);
+    short flags = POSIX_SPAWN_SETSID | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF;
+#ifdef __APPLE__
+    flags |= POSIX_SPAWN_CLOEXEC_DEFAULT;
+#endif
     if (posix_spawnattr_setsigmask(&attr, &mask) ||
         posix_spawnattr_setsigdefault(&attr, &defaults) ||
-        posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSID | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF) ||
+        posix_spawnattr_setflags(&attr, flags) ||
         posix_spawn(&pid, file, &actions, &attr, argv, env)) pid = -1;
     posix_spawnattr_destroy(&attr);
 destroy_actions:

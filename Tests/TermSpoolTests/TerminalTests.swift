@@ -8,6 +8,20 @@ import Darwin
 #endif
 import CTermSpool
 
+@Test func terminalChildrenDoNotInheritParentDescriptors() async throws {
+    let descriptor = fcntl(STDOUT_FILENO, F_DUPFD, 200)
+    try #require(descriptor >= 200)
+    defer { _ = close(descriptor) }
+    try #require(fcntl(descriptor, F_SETFD, 0) == 0)
+    let terminal = try TerminalPTY(executable: "/bin/sh", arguments: ["-c",
+        "if test -e /dev/fd/\(descriptor); then printf LEAKED; else printf CLOSED; fi"])
+    defer { terminal.closeSession() }
+    var output = Data()
+    while let chunk = await terminal.readChunk() { output.append(chunk) }
+    #expect(String(decoding: output, as: UTF8.self) == "CLOSED")
+    #expect(fcntl(descriptor, F_GETFD) >= 0)
+}
+
 @Test func nativePTYUnblocksSignalsAndResizes() throws {
     var blocked = sigset_t(); sigemptyset(&blocked); sigaddset(&blocked, SIGWINCH)
     var previous = sigset_t(); _ = pthread_sigmask(SIG_BLOCK, &blocked, &previous)

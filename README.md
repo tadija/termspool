@@ -29,7 +29,7 @@ func runSession() async throws {
 }
 ```
 
-Supply an absolute executable path. Omitting the working directory or environment inherits the parent's value. An explicit environment replaces the inherited one. Write up to 64 KiB per input call. Resizes accept 2–500 columns and 2–300 rows and notify the child with SIGWINCH.
+Supply an absolute executable path. Omitting the working directory or environment inherits the parent's value. An explicit environment replaces the inherited one. Children inherit only standard input, output and error; other parent descriptors are closed during launch. Write up to 64 KiB per input call. Resizes accept 2–500 columns and 2–300 rows and notify the child with SIGWINCH.
 
 Use `signal("INT")` or `signal("EOF")` to send the terminal control bytes for Ctrl+C or Ctrl+D. The child's line discipline determines their effect. Closing the session releases the descriptor, sends SIGHUP, and reaps the child in the background, escalating to SIGKILL if needed. Termination targets the process group by default. Pass `terminationTarget: .process` to target only the launched child.
 
